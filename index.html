@@ -1131,4 +1131,13 @@ function updateHudUI() {
   // Directions for Each Stall
   const stallLines = stallsInWorld.map(s => {
     const d = Math.round(Math.hypot(s.x - player.x, s.z - player.z));
-    const dir = getDirectionArrow(s.x - player.x, s.z - 
+        const dir = getDirectionArrow(s.x - player.x, s.z - player.z);
+    const status = s.cooldown > 0 ? `(${Math.ceil(s.cooldown)}s)` : `${dir} ${d}m`;
+    return `• ${s.info.sir}: <b>${status}</b>`;
+  });
+  document.getElementById('stallCompass').innerHTML = `<b>🧭 STALL DIRECTIONS:</b><br/>` + stallLines.join('<br/>');
+}
+</script>
+</body>
+</html>
+
