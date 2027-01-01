@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>JRS Colony: Escape From Giant Granth</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body { background: #0f172a; color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  /* Screens Overlay */
+  .screen {
+    position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: 18px; overflow-y: auto; z-index: 20;
+  }
+  .hidden { display: none !important; }
+  h1 { font-size: 1.8rem; color: #facc15; text-align: center; text-shadow: 0 3px 10px rgba(250,204,21,0.4); margin-bottom: 6px; }
+  h2 { font-size: 1.25rem; color: #38bdf8; margin: 10px 0 6px; text-align: center; }
+  .subtitle { color: #cbd5e1; font-size: 0.92rem; text-align: center; margin-bottom: 14px; }
+
+  /* Rules Box */
+  .rules-card {
+    background: rgba(30, 41, 59, 0.92); border: 1px solid #334155; border-radius: 14px;
+    padding: 14px 16px; max-width: 720px; width: 100%; font-size: 0.88rem; line-height: 1.5; margin-bottom: 14px;
+  }
+  .rules-card ul { padding-left: 18px; margin-top: 4px; }
+  .rules-card li { margin-bottom: 5px; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.78rem; }
+  .badge-gold { background: #eab308; color: #0f172a; }
+  .badge-red { background: #ef4444; color: #fff; }
+  .badge-cyan { background: #06b6d4; color: #0f172a; }
+
+  /* Buttons */
+  .btn {
+    background: linear-gradient(90deg, #f59e0b, #ea580c); color: #fff; border: none;
+    padding: 13px 28px; font-size: 1.05rem; font-weight: 800; border-radius: 12px;
+    cursor: pointer; box-shadow: 0 4px 15px rgba(234,88,12,0.45); transition: transform 0.12s;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn-blue { background: linear-gradient(90deg, #0284c7, #2563eb); box-shadow: 0 4px 15px rgba(37,99,235,0.4); }
+
+  /* Character Grid */
+  .char-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px; max-width: 820px; width: 100%; margin-bottom: 16px;
+  }
+  .char-card {
+    background: #1e293b; border: 2px solid #334155; border-radius: 12px; padding: 12px;
+    text-align: center; cursor: pointer; transition: 0.15s;
+  }
+  .char-card.special { border-color: #a855f7; background: linear-gradient(180deg, #2e1065 0%, #1e293b 100%); }
+  .char-card.selected { border-color: #facc15; box-shadow: 0 0 16px rgba(250,204,21,0.55); transform: translateY(-2px); }
+  .char-icon { font-size: 2rem; margin-bottom: 4px; }
+  .char-name { font-weight: 800; font-size: 0.95rem; color: #f8fafc; }
+  .char-power { font-size: 0.78rem; color: #94a3b8; margin-top: 3px; }
+
+  /* Map Preview Canvas */
+  #mapPreviewCanvas {
+    border: 3px solid #facc15; border-radius: 12px; background: #1e293b;
+    max-width: 92vw; width: 360px; height: 360px; margin: 10px 0;
+  }
+  .map-caption {
+    font-size: 1.05rem; font-weight: 800; color: #facc15; text-align: center;
+    max-width: 420px; margin-bottom: 14px;
+  }
+
+  /* Countdown Overlay */
+  #countdownOverlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.75);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 5rem; font-weight: 900; color: #facc15; z-index: 30;
+    text-shadow: 0 0 30px rgba(250,204,21,0.8); pointer-events: none;
+  }
+
+  /* In-Game HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  .hud-top {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 10px 14px; gap: 8px; flex-wrap: wrap;
+  }
+  .hud-box {
+    background: rgba(15, 23, 42, 0.82); border: 1px solid #334155;
+    border-radius: 10px; padding: 7px 11px; font-size: 0.82rem;
+  }
+  .hp-bar-wrap { width: 130px; height: 10px; background: #334155; border-radius: 6px; overflow: hidden; margin-top: 4px; }
+  .hp-bar-fill { height: 100%; background: #22c55e; width: 100%; transition: width 0.15s; }
+  .timer-box { font-size: 1.25rem; font-weight: 900; color: #facc15; text-align: center; }
+  .radar-box { color: #fca5a5; font-weight: 700; max-width: 220px; }
+  .stall-compass {
+    position: fixed; top: 76px; left: 14px; background: rgba(15,23,42,0.78);
+    border: 1px solid #38bdf8; border-radius: 10px; padding: 6px 10px;
+    font-size: 0.74rem; line-height: 1.45; color: #e0f2fe; max-width: 210px;
+  }
+  #statusBanner {
+    position: fixed; top: 155px; left: 50%; transform: translateX(-50%);
+    background: rgba(220, 38, 38, 0.9); color: #fff; padding: 6px 16px;
+    border-radius: 20px; font-weight: 800; font-size: 0.9rem; display: none;
+  }
+
+  /* Touch Controls */
+  .controls-left {
+    position: fixed; bottom: 22px; left: 22px; width: 138px; height: 138px;
+    pointer-events: auto; display: grid; grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr); gap: 4px;
+  }
+  .dpad-btn {
+    background: rgba(255,255,255,0.16); border: 1.5px solid rgba(255,255,255,0.35);
+    border-radius: 12px; color: #fff; font-size: 1.3rem; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; touch-action: manipulation;
+  }
+  .dpad-btn:active { background: rgba(250,204,21,0.5); }
+
+  .controls-right {
+    position: fixed; bottom: 22px; right: 20px; display: flex; flex-direction: column;
+    gap: 10px; align-items: flex-end; pointer-events: auto;
+  }
+  .action-row { display: flex; gap: 10px; }
+  .act-btn {
+    width: 68px; height: 68px; border-radius: 50%; border: 2px solid #fff;
+    font-weight: 800; font-size: 0.78rem; color: #fff; text-align: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5); touch-action: manipulation;
+  }
+  .act-btn:active { transform: scale(0.92); }
+  .btn-jump { background: rgba(14, 165, 233, 0.85); }
+  .btn-attack { background: rgba(239, 68, 68, 0.88); width: 76px; height: 76px; font-size: 0.85rem; }
+  .btn-boost { background: rgba(168, 85, 247, 0.88); width: 146px; height: 46px; border-radius: 14px; }
+</style>
+</head>
+<body>
+
+<!-- SCREEN 1: RULES & STORY MANUAL -->
+<div id="rulesScreen" class="screen">
+  <h1>🏃‍♂️ JRS COLONY: ESCAPE FROM GIANT GRANTH</h1>
+  <p class="subtitle">3D Banaras Colony Survival & Combat Runner • 3 Levels</p>
+
+  <div class="rules-card">
+    <h2>📜 How To Play & Colony Rules</h2>
+    <ul>
+      <li><b>Survive the Timer (3 Levels):</b>
+        <span class="badge badge-gold">Level 1: 3 Mins (1 Granth)</span>
+        <span class="badge badge-gold">Level 2: 4 Mins (1 Granth)</span>
+        <span class="badge badge-gold">Level 3: 5 Mins (2 Granths | 3 Granths for Special!)</span>
+      </li>
+      <li><b>Checkpoint Rule:</b> If caught/knocked out on Level 2 or 3, you restart from <b>that exact level</b>.</li>
+      <li><b>3D Colony & Park Hiding:</b> Buildings (<i>Temple, Church, Hospital, School, Medic, Grocery</i>) are solid—you <b>cannot enter them</b>, EXCEPT the <b>JRS Park</b>! Run inside the Park and hide in a corner behind trees to break Granth's sight.</li>
+      <li><b>Combat & "No-Kill" Rest Rule:</b> Normal Players have <b>100 HP</b> (Attack = <b>10 dmg</b>, unlimited throws). Special Characters & Giant Granth have <b>150 HP</b> (Granth's Big Phone = <b>5 dmg</b>). Nobody dies in real life: if your HP hits 0, you rest for <b>10s</b>; if Granth's HP hits 0, he rests for <b>30s</b> before regenerating full HP!</li>
+      <li><b>Faculty Stalls (Walk through to collect, tap USE BOOST anytime):</b>
+        <ul>
+          <li><span class="badge badge-cyan">Gaurav Sir</span> <b>Gaurav Sorry:</b> Slows down Granth(s) for 10s.</li>
+          <li><span class="badge badge-cyan">Bimal Sir</span> <b>Bimal Module:</b> 2x Attack Damage (20 dmg) for 10s.</li>
+          <li><span class="badge badge-cyan">Kailash Sir</span> <b>Kailash Solution:</b> Super Running Speed for 10s.</li>
+          <li><span class="badge badge-cyan">Deepak Sir / Typist</span> <b>Bonus Number:</b> Restores +50 HP instantly.</li>
+        </ul>
+      </li>
+      <li><b>Controls:</b> Left D-Pad (or WASD/Arrows) to Move Forward/Back/Left/Right. Right buttons (or Space / F / E) to Jump, Throw Unlimited Power, and Activate Boost.</li>
+    </ul>
+  </div>
+
+  <button class="btn" onclick="showCharSelect()">CHOOSE YOUR CHARACTER ➔</button>
+</div>
+<!-- SCREEN 2: CHARACTER SELECT -->
+<div id="charScreen" class="screen hidden">
+  <h1>🎭 SELECT YOUR RUNNER</h1>
+  <p class="subtitle">7 Main Characters (100 HP) • 2 Special Characters (150 HP, High Speed, 3 Granths in Lvl 3)</p>
+  <div id="charGrid" class="char-grid"></div>
+  <button class="btn" id="confirmCharBtn" onclick="goToMapPreview()" disabled>SELECT A CHARACTER FIRST</button>
+</div>
+
+<!-- SCREEN 3: JRS COLONY MAP PREVIEW -->
+<div id="mapScreen" class="screen hidden">
+  <h1 id="mapLevelTitle">LEVEL 1 — JRS COLONY</h1>
+  <canvas id="mapPreviewCanvas" width="360" height="360"></canvas>
+  <p class="map-caption">This is the Map of JRS Colony. Escape from the Great Scary Granth.</p>
+  <button class="btn" onclick="startLevelWithCountdown()">START RUN ➔</button>
+</div>
+
+<!-- SCREEN 4: LEVEL COMPLETE / VICTORY -->
+<div id="endScreen" class="screen hidden">
+  <h1 id="endTitle" style="font-size:2.2rem; margin-top:40px;">SAMAPTI KI GHOSHNA</h1>
+  <p id="endSubtitle" class="subtitle" style="font-size:1.1rem; max-width:500px; margin:14px 0 24px;"></p>
+  <button class="btn" id="endActionBtn" onclick="nextLevelOrRestart()">NEXT LEVEL ➔</button>
+</div>
+
+<!-- COUNTDOWN OVERLAY -->
+<div id="countdownOverlay" class="hidden">3</div>
+
+<!-- IN-GAME HUD & TOUCH CONTROLS -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="hud-box">
+      <div id="hudCharName" style="font-weight:800; color:#38bdf8;">Player</div>
+      <div id="hudHpText">HP: 100 / 100</div>
+      <div class="hp-bar-wrap"><div id="hudHpFill" class="hp-bar-fill"></div></div>
+      <div id="hudActiveBuff" style="color:#facc15; font-size:0.75rem; margin-top:3px;"></div>
+    </div>
+
+    <div class="hud-box timer-box">
+      <div id="hudLevelLabel" style="font-size:0.72rem; color:#94a3b8;">LEVEL 1</div>
+      <div id="hudTimer">03:00</div>
+    </div>
+
+    <div class="hud-box radar-box">
+      <div style="font-size:0.72rem; color:#94a3b8;">⚠️ GRANTH RADAR</div>
+      <div id="hudGranthRadar">Scanning...</div>
+    </div>
+  </div>
+
+  <!-- Live Directions to Nearest Stalls -->
+  <div class="stall-compass" id="stallCompass">
+    <b>🧭 STALL DIRECTIONS:</b><br/>Locating stalls...
+  </div>
+
+  <div id="statusBanner"></div>
+
+  <!-- Left Side D-Pad (Forward, Back, Left, Right) -->
+  <div class="controls-left">
+    <div></div>
+    <div class="dpad-btn" id="btnUp">▲</div>
+    <div></div>
+    <div class="dpad-btn" id="btnLeft">◀</div>
+    <div class="dpad-btn" id="btnDown">▼</div>
+    <div class="dpad-btn" id="btnRight">▶</div>
+    <div></div><div></div><div></div>
+  </div>
+
+  <!-- Right Side Action Buttons -->
+  <div class="controls-right">
+    <button class="act-btn btn-boost" id="btnBoost">⚡ USE BOOST<br/><span id="boostSlotText" style="font-size:0.68rem;">(Empty)</span></button>
+    <div class="action-row">
+      <button class="act-btn btn-jump" id="btnJump">🦘<br/>JUMP</button>
+      <button class="act-btn btn-attack" id="btnAttack">💥<br/>POWER</button>
+    </div>
+  </div>
+</div>
+
+<!-- Three.js CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ================= GAME DATA & CONSTANTS =================
+const CHARACTERS = [
+  { id: 'kakkar', name: 'Kakkar the dost', special: false, hp: 100, speed: 15, color: 0x3b82f6, icon: '🔨', powerName: 'Thor Hammer', projType: 'hammer' },
+  { id: 'akshay', name: 'Akshay12 dost ka dost', special: false, hp: 100, speed: 15, color: 0x10b981, icon: '1️⃣2️⃣', powerName: 'Digits "12"', projType: 'twelve' },
+  { id: 'upadhyay', name: 'Scooter Upadhyay', special: false, hp: 100, speed: 15, color: 0xf59e0b, icon: '🛵', powerName: 'Scooter', projType: 'scooter' },
+  { id: 'mishra', name: 'Mishra Notes', special: false, hp: 100, speed: 15, color: 0xec4899, icon: '⚽', powerName: 'Football', projType: 'football' },
+  { id: 'jaiswal', name: 'Jaiswal COM', special: false, hp: 100, speed: 15, color: 0x6366f1, icon: '📚', powerName: 'Books', projType: 'book' },
+  { id: 'gupta', name: 'Gupta Golmal', special: false, hp: 100, speed: 15, color: 0x14b8a6, icon: '📖', powerName: 'Books', projType: 'book' },
+  { id: 'bakshi', name: 'Bakshi Narbhakshi', special: false, hp: 100, speed: 15, color: 0xeab308, icon: '🐯', powerName: 'Tiger', projType: 'tiger' },
+  { id: 'khediya', name: 'Khediya Kursi', special: true, hp: 150, speed: 19, color: 0xa855f7, icon: '🪑', powerName: 'Chair Ride & Throw', projType: 'chair' },
+  { id: 'pepsu', name: 'Neeraj Sir Pepsu', special: true, hp: 150, speed: 19, color: 0xf43f5e, icon: '🩴', powerName: 'Giant Chappal', projType: 'chappal' }
+];
+
+const STALL_TYPES = [
+  { sir: 'Gaurav Sir', boost: 'Gaurav Sorry', type: 'slow_granth', color: 0x38bdf8, desc: 'Slows Granth 10s' },
+  { sir: 'Bimal Sir', boost: 'Bimal Module', type: 'double_dmg', color: 0xf97316, desc: '2x Attack 10s' },
+  { sir: 'Kailash Sir', boost: 'Kailash Solution', type: 'speed_up', color: 0x22c55e, desc: 'Super Speed 10s' },
+  { sir: 'Deepak Sir', boost: 'Bonus Number', type: 'heal', color: 0xeab308, desc: '+50 HP Heal' },
+  { sir: 'Typist', boost: 'Bonus Number', type: 'heal', color: 0xa855f7, desc: '+50 HP Heal' }
+];
+
+// 3 Level Configurations (Durations in seconds: 180s = 3m, 240s = 4m, 300s = 5m)
+const LEVELS = [
+  {
+    level: 1, title: 'LEVEL 1: CENTRAL GALLI & PARK', duration: 180, granthSpeed: 12.2, sky: 0x7dd3fc,
+    buildings: [
+      { name: 'TEMPLE', x: -45, z: -45, w: 22, d: 22, h: 18, color: 0xf97316 },
+      { name: 'GROCERY', x: 45, z: -45, w: 22, d: 22, h: 14, color: 0x22c55e },
+      { name: 'MEDIC', x: -48, z: 5, w: 20, d: 24, h: 14, color: 0x06b6d4 },
+      { name: 'CHURCH', x: 48, z: 5, w: 22, d: 26, h: 22, color: 0xe2e8f0 },
+      { name: 'SCHOOL', x: -45, z: 50, w: 26, d: 20, h: 16, color: 0xeab308 },
+      { name: 'HOSPITAL', x: 45, z: 50, w: 26, d: 22, h: 20, color: 0xef4444 }
+    ],
+    parks: [{ name: 'JRS PARK', x: 0, z: 5, w: 32, d: 30 }],
+    stalls: [
+      { idx: 0, x: -28, z: -18 }, { idx: 1, x: 28, z: -18 },
+      { idx: 2, x: 0, z: -48 }, { idx: 3, x: 0, z: 48 }
+    ],
+    granthSpawns: [{ x: 42, z: 32 }]
+  },
+  {
+    level: 2, title: 'LEVEL 2: MARKET & COACHING CHOWK', duration: 240, granthSpeed: 13.0, sky: 0x38bdf8,
+    buildings: [
+      { name: 'JRS COACHING', x: -45, z: -48, w: 28, d: 22, h: 22, color: 0x3b82f6 },
+      { name: 'BOOK STORE', x: -48, z: -10, w: 20, d: 20, h: 14, color: 0x8b5cf6 },
+      { name: 'HOSPITAL', x: -45, z: 45, w: 26, d: 24, h: 20, color: 0xef4444 },
+      { name: 'SWEET SHOP', x: 48, z: 12, w: 20, d: 20, h: 13, color: 0xf59e0b },
+      { name: 'TEMPLE', x: 45, z: 48, w: 22, d: 22, h: 18, color: 0xf97316 },
+      { name: 'CHOWK PILLAR', x: 0, z: 5, w: 10, d: 10, h: 16, color: 0x94a3b8 }
+    ],
+    parks: [{ name: 'JRS PARK', x: 42, z: -42, w: 32, d: 32 }],
+    stalls: [
+      { idx: 1, x: -12, z: -48 }, { idx: 4, x: -32, z: 16 },
+      { idx: 0, x: -10, z: 48 }, { idx: 2, x: 18, z: 48 }, { idx: 3, x: 18, z: -15 }
+    ],
+    granthSpawns: [{ x: -42, z: -30 }]
+  },
+  {
+    level: 3, title: 'LEVEL 3: OUTER COLONY FINALE', duration: 300, granthSpeed: 13.6, sky: 0xfb923c,
+    buildings: [
+      { name: 'CHURCH', x: -50, z: -50, w: 22, d: 22, h: 22, color: 0xe2e8f0 },
+      { name: 'HOSPITAL', x: 50, z: -50, w: 24, d: 22, h: 20, color: 0xef4444 },
+      { name: 'SCHOOL', x: -50, z: 10, w: 22, d: 22, h: 16, color: 0xeab308 },
+      { name: 'GROCERY MART', x: 50, z: 10, w: 22, d: 22, h: 14, color: 0x22c55e },
+      { name: 'TEMPLE', x: -50, z: 52, w: 22, d: 20, h: 18, color: 0xf97316 },
+      { name: 'MEDIC CENTER', x: 50, z: 52, w: 22, d: 20, h: 15, color: 0x06b6d4 }
+    ],
+    parks: [
+      { name: 'WEST PARK', x: -24, z: -18, w: 26, d: 26 },
+      { name: 'EAST PARK', x: 24, z: -18, w: 26, d: 26 }
+    ],
+    stalls: [
+      { idx: 2, x: 0, z: -50 }, { idx: 1, x: 0, z: -15 },
+      { idx: 0, x: -25, z: 32 }, { idx: 3, x: 0, z: 32 }, { idx: 4, x: 25, z: 32 }
+    ],
+    granthSpawns: [{ x: -45, z: -34 }, { x: 45, z: 34 }, { x: -45, z: 34 }]
+  }
+];
+// ================= GLOBAL STATE =================
+let selectedChar = null;
+let currentLevelIdx = 0; // 0 = Lvl 1, 1 = Lvl 2, 2 = Lvl 3
+let gameRunning = false;
+let timeRemaining = 180;
+
+// Player State
+let player = {
+  x: 0, y: 0, z: 25, vy: 0, yaw: 0,
+  hp: 100, maxHp: 100, baseSpeed: 15,
+  restTimer: 0,
+  heldBoost: null, // { sir, boost, type, color, desc }
+  buffs: { doubleDmg: 0, speedUp: 0, slowGranth: 0 }
+};
+
+let keys = { up: false, down: false, left: false, right: false };
+let granths = [];
+let projectiles = [];
+let stallsInWorld = [];
+let solidBoxes = []; // Buildings & walls you cannot enter
+let parkZones = [];  // Parks you CAN enter & hide in
+let parkTrees = [];  // Trees inside parks that block Granth's line of sight
+
+// Three.js Globals
+let scene, camera, renderer, playerMesh, clock;
+let worldGroup = new THREE.Group();
+
+// ================= UI FLOW FUNCTIONS =================
+function showCharSelect() {
+  document.getElementById('rulesScreen').classList.add('hidden');
+  document.getElementById('charScreen').classList.remove('hidden');
+  const grid = document.getElementById('charGrid');
+  grid.innerHTML = '';
+
+  CHARACTERS.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'char-card' + (c.special ? ' special' : '');
+    card.innerHTML = `
+      <div class="char-icon">${c.icon}</div>
+      <div class="char-name">${c.name}</div>
+      <div class="char-power">${c.special ? '⭐ SPECIAL • ' : ''}${c.hp} HP • ${c.powerName}</div>
+    `;
+    card.onclick = () => {
+      document.querySelectorAll('.char-card').forEach(el => el.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedChar = c;
+      const btn = document.getElementById('confirmCharBtn');
+      btn.disabled = false;
+      btn.textContent = `PLAY AS ${c.name.toUpperCase()} ➔`;
+    };
+    grid.appendChild(card);
+  });
+}
+
+function goToMapPreview() {
+  if (!selectedChar) return;
+  document.getElementById('charScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('mapScreen').classList.remove('hidden');
+
+  const lvl = LEVELS[currentLevelIdx];
+  const gCount = (lvl.level === 3) ? (selectedChar.special ? 3 : 2) : 1;
+  document.getElementById('mapLevelTitle').textContent = `${lvl.title} (${lvl.duration / 60} MINS • ${gCount} GRANTH${gCount > 1 ? 'S' : ''})`;
+  drawMapPreview(lvl);
+}
+
+function drawMapPreview(lvl) {
+  const cvs = document.getElementById('mapPreviewCanvas');
+  const ctx = cvs.getContext('2d');
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(0, 0, 360, 360);
+
+  // Roads Grid
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(45, 45, 270, 270);
+  ctx.beginPath();
+  ctx.moveTo(180, 35); ctx.lineTo(180, 325);
+  ctx.moveTo(35, 180); ctx.lineTo(325, 180);
+  ctx.stroke();
+
+  const toCanvas = v => ((v + 70) / 140) * 320 + 20;
+
+  // Parks (Green Hiding Zones)
+  lvl.parks.forEach(p => {
+    const px = toCanvas(p.x - p.w / 2), pz = toCanvas(p.z - p.d / 2);
+    const pw = (p.w / 140) * 320, pd = (p.d / 140) * 320;
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(px, pz, pw, pd);
+    ctx.fillStyle = '#bbf7d0';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.name + ' (HIDE)', toCanvas(p.x), toCanvas(p.z));
+  });
+
+  // Solid Buildings
+  lvl.buildings.forEach(b => {
+    const bx = toCanvas(b.x - b.w / 2), bz = toCanvas(b.z - b.d / 2);
+    const bw = (b.w / 140) * 320, bd = (b.d / 140) * 320;
+    ctx.fillStyle = '#' + b.color.toString(16).padStart(6, '0');
+    ctx.fillRect(bx, bz, bw, bd);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(b.name, toCanvas(b.x), toCanvas(b.z) + 3);
+  });
+
+  // Stalls
+  lvl.stalls.forEach(s => {
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(toCanvas(s.x), toCanvas(s.z), 6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Granth Spawn Markers
+  const gCount = (lvl.level === 3) ? (selectedChar.special ? 3 : 2) : 1;
+  for (let i = 0; i < gCount; i++) {
+    const gs = lvl.granthSpawns[i];
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(toCanvas(gs.x), toCanvas(gs.z), 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 8px sans-serif';
+    ctx.fillText('G', toCanvas(gs.x), toCanvas(gs.z) + 3);
+  }
+}
+
+// ================= 3D SIGNBOARD & MESH HELPERS =================
+function makeLabelSprite(text, bgColor = '#0f172a', textColor = '#facc15', scaleW = 14, scaleH = 3.5) {
+  const cvs = document.createElement('canvas');
+  cvs.width = 512; cvs.height = 128;
+  const ctx = cvs.getContext('2d');
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.strokeStyle = textColor;
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, 504, 120);
+  ctx.fillStyle = textColor;
+  ctx.font = 'bold 44px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 66);
+
+  const tex = new THREE.CanvasTexture(cvs);
+  const mat = new THREE.SpriteMaterial({ map: tex });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(scaleW, scaleH, 1);
+  return sprite;
+}
+
+function buildCharacterMesh(charData) {
+  const group = new THREE.Group();
+
+  // Body
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(1.4, 2.0, 0.9),
+    new THREE.MeshLambertMaterial({ color: charData.color })
+  );
+  body.position.y = 1.8;
+  group.add(body);
+
+  // Head
+  const head = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 1.1, 1.1),
+    new THREE.MeshLambertMaterial({ color: 0xfcd34d })
+  );
+  head.position.y = 3.4;
+  group.add(head);
+
+  // Floating Name Tag
+  const tag = makeLabelSprite(charData.name, 'rgba(15,23,42,0.85)', '#38bdf8', 9, 2.2);
+  tag.position.y = 4.8;
+  group.add(tag);
+
+  // Special Character Props!
+  if (charData.id === 'khediya') {
+    // Rides on a Plastic Chair
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.25, 1.8), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+    seat.position.y = 0.9;
+    const backRest = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 0.25), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+    backRest.position.set(0, 1.8, -0.8);
+    group.add(seat, backRest);
+    body.position.y = 2.0;
+    head.position.y = 3.6;
+  } else if (charData.id === 'pepsu') {
+    // Holds a Giant Chappal in Right Hand
+    const chappal = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.4, 0.3), new THREE.MeshLambertMaterial({ color: 0x2563eb }));
+    chappal.position.set(1.2, 2.4, 0.6);
+    chappal.rotation.x = 0.4;
+    group.add(chappal);
+  }
+
+  return group;
+}
+
+function buildGranthMesh(index) {
+  const group = new THREE.Group();
+  // Giant Bauna-Scary wide & towering proportions
+  const torso = new THREE.Mesh(
+    new THREE.BoxGeometry(3.4, 4.2, 2.4),
+    new THREE.MeshLambertMaterial({ color: 0x7f1d1d })
+  );
+  torso.position.y = 2.8;
+  group.add(torso);
+
+  const head = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 2.5, 2.4),
+    new THREE.MeshLambertMaterial({ color: 0xfca5a5 })
+  );
+  head.position.y = 6.2;
+  group.add(head);
+
+  // Giant Scary Eyes
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.2), eyeMat);
+  eyeL.position.set(-0.6, 6.4, 1.25);
+  const eyeR = eyeL.clone();
+  eyeR.position.x = 0.6;
+  group.add(eyeL, eyeR);
+
+  // Big Phone in Hand
+  const bigPhone = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 2.0, 0.25),
+    new THREE.MeshBasicMaterial({ color: 0x0f172a })
+  );
+  bigPhone.position.set(2.3, 3.2, 1.0);
+  group.add(bigPhone);
+
+  const tag = makeLabelSprite(`GIANT GRANTH #${index + 1}`, '#7f1d1d', '#facc15', 11, 2.6);
+  tag.position.y = 8.4;
+  group.add(tag);
+
+  return group;
+}
+
+function buildProjectilesMesh(type) {
+  if (type === 'hammer') {
+    const g = new THREE.Group();
+    const head = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 0.7), new THREE.MeshLambertMaterial({ color: 0x94a3b8 }));
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 1.4), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+    handle.position.y = -0.8;
+    g.add(head, handle);
+    return g;
+  }
+  if (type === 'twelve') {
+    return makeLabelSprite('12', '#10b981', '#ffffff', 3.5, 3.5);
+  }
+  if (type === 'scooter') {
+    return makeLabelSprite('🛵', '#f59e0b', '#ffffff', 4, 4);
+  }
+  if (type === 'tiger') {
+    return makeLabelSprite('🐯', '#eab308', '#ffffff', 4, 4);
+  }
+  if (type === 'football') {
+    return new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 12), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+  }
+  if (type === 'book') {
+    return new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.3, 1.4), new THREE.MeshLambertMaterial({ color: 0x2563eb }));
+  }
+  if (type === 'chair') {
+    return new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+  }
+  if (type === 'chappal') {
+    return new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.25, 1.8), new THREE.MeshLambertMaterial({ color: 0x3b82f6 }));
+  }
+  // Granth's Big Phone
+  return new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.3), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+}
+// ================= 3D ENGINE INIT & LEVEL BUILDER =================
+function initThreeEngine() {
+  if (renderer) return;
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 400);
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  document.body.appendChild(renderer.domElement);
+
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 1.05);
+  scene.add(hemi);
+  const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+  dir.position.set(40, 80, 30);
+  scene.add(dir);
+
+  scene.add(worldGroup);
+  clock = new THREE.Clock();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  bindControls();
+  animate();
+}
+
+function buildLevelWorld(lvl) {
+  while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+  solidBoxes = [];
+  parkZones = [];
+  parkTrees = [];
+  stallsInWorld = [];
+  granths = [];
+  projectiles = [];
+
+  scene.background = new THREE.Color(lvl.sky);
+  scene.fog = new THREE.Fog(lvl.sky, 60, 175);
+
+  // Colony Ground
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(144, 144),
+    new THREE.MeshLambertMaterial({ color: 0x334155 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  worldGroup.add(ground);
+
+  // Colony Boundary Walls
+  const wallMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+  const walls = [
+    { x: 0, z: -71, w: 144, d: 2 }, { x: 0, z: 71, w: 144, d: 2 },
+    { x: -71, z: 0, w: 2, d: 144 }, { x: 71, z: 0, w: 2, d: 144 }
+  ];
+  walls.forEach(w => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, 8, w.d), wallMat);
+    m.position.set(w.x, 4, w.z);
+    worldGroup.add(m);
+    solidBoxes.push({ minX: w.x - w.w / 2, maxX: w.x + w.w / 2, minZ: w.z - w.d / 2, maxZ: w.z + w.d / 2 });
+  });
+
+  // 3D Solid Buildings (Cannot Enter)
+  lvl.buildings.forEach(b => {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(b.w, b.h, b.d),
+      new THREE.MeshLambertMaterial({ color: b.color })
+    );
+    mesh.position.set(b.x, b.h / 2, b.z);
+    worldGroup.add(mesh);
+
+    const sign = makeLabelSprite(b.name, '#0f172a', '#facc15', Math.max(12, b.w * 0.75), 3.4);
+    sign.position.set(b.x, b.h + 2.4, b.z);
+    worldGroup.add(sign);
+
+    solidBoxes.push({
+      minX: b.x - b.w / 2 - 0.8, maxX: b.x + b.w / 2 + 0.8,
+      minZ: b.z - b.d / 2 - 0.8, maxZ: b.z + b.d / 2 + 0.8
+    });
+  });
+
+  // Enterable Parks with Corner Hiding Trees
+  lvl.parks.forEach(p => {
+    const grass = new THREE.Mesh(
+      new THREE.PlaneGeometry(p.w, p.d),
+      new THREE.MeshLambertMaterial({ color: 0x16a34a })
+    );
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.set(p.x, 0.06, p.z);
+    worldGroup.add(grass);
+
+    const parkSign = makeLabelSprite(p.name + ' (ENTER & HIDE)', '#14532d', '#bbf7d0', 14, 3);
+    parkSign.position.set(p.x, 6.5, p.z);
+    worldGroup.add(parkSign);
+
+    parkZones.push({ minX: p.x - p.w / 2, maxX: p.x + p.w / 2, minZ: p.z - p.d / 2, maxZ: p.z + p.d / 2 });
+
+    // 4 Corner Hiding Spots inside the Park
+    const corners = [
+      { x: p.x - p.w / 2 + 3.5, z: p.z - p.d / 2 + 3.5 },
+      { x: p.x + p.w / 2 - 3.5, z: p.z - p.d / 2 + 3.5 },
+      { x: p.x - p.w / 2 + 3.5, z: p.z + p.d / 2 - 3.5 },
+      { x: p.x + p.w / 2 - 3.5, z: p.z + p.d / 2 - 3.5 }
+    ];
+    corners.forEach(c => {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 4), new THREE.MeshLambertMaterial({ color: 0x713f12 }));
+      trunk.position.set(c.x, 2, c.z);
+      const leaves = new THREE.Mesh(new THREE.ConeGeometry(3.2, 6, 8), new THREE.MeshLambertMaterial({ color: 0x15803d }));
+      leaves.position.set(c.x, 5.5, c.z);
+      worldGroup.add(trunk, leaves);
+      parkTrees.push({ x: c.x, z: c.z, radius: 4.5 });
+    });
+  });
+
+  // Faculty Stalls in Corners
+  lvl.stalls.forEach(s => {
+    const info = STALL_TYPES[s.idx];
+    const booth = new THREE.Mesh(
+      new THREE.BoxGeometry(4, 3, 4),
+      new THREE.MeshLambertMaterial({ color: info.color })
+    );
+    booth.position.set(s.x, 1.5, s.z);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(2.6, 3.3, 24),
+      new THREE.MeshBasicMaterial({ color: info.color, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(s.x, 0.1, s.z);
+
+    const label = makeLabelSprite(`${info.sir}: ${info.boost}`, '#0f172a', '#ffffff', 12, 2.8);
+    label.position.set(s.x, 4.8, s.z);
+    worldGroup.add(booth, ring, label);
+
+    stallsInWorld.push({ x: s.x, z: s.z, info, cooldown: 0, mesh: booth });
+  });
+
+  // Spawn Player
+  playerMesh = buildCharacterMesh(selectedChar);
+  player.x = 0; player.y = 0; player.z = 26; player.vy = 0; player.yaw = Math.PI;
+  player.hp = selectedChar.hp; player.maxHp = selectedChar.hp; player.baseSpeed = selectedChar.speed;
+  player.restTimer = 0; player.heldBoost = null;
+  player.buffs = { doubleDmg: 0, speedUp: 0, slowGranth: 0 };
+  playerMesh.position.set(player.x, player.y, player.z);
+  worldGroup.add(playerMesh);
+
+  // Spawn Granths
+  const gCount = (lvl.level === 3) ? (selectedChar.special ? 3 : 2) : 1;
+  for (let i = 0; i < gCount; i++) {
+    const sp = lvl.granthSpawns[i];
+    const gMesh = buildGranthMesh(i);
+    gMesh.position.set(sp.x, 0, sp.z);
+    worldGroup.add(gMesh);
+    granths.push({
+      id: i + 1, x: sp.x, z: sp.z, hp: 150, maxHp: 150,
+      speed: lvl.granthSpeed, restTimer: 0, throwTimer: 1.5 + i, mesh: gMesh
+    });
+  }
+}
+
+// ================= COUNTDOWN & LEVEL FLOW =================
+function startLevelWithCountdown() {
+  initThreeEngine();
+  document.getElementById('mapScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+
+  const lvl = LEVELS[currentLevelIdx];
+  buildLevelWorld(lvl);
+  timeRemaining = lvl.duration;
+  document.getElementById('hudCharName').textContent = selectedChar.name;
+  document.getElementById('hudLevelLabel').textContent = `LEVEL ${lvl.level} / 3`;
+  updateHudUI();
+
+  const cdEl = document.getElementById('countdownOverlay');
+  cdEl.classList.remove('hidden');
+  let count = 3;
+  cdEl.textContent = count;
+
+  const timer = setInterval(() => {
+    count--;
+    if (count > 0) {
+      cdEl.textContent = count;
+    } else if (count === 0) {
+      cdEl.textContent = 'RUN!';
+    } else {
+      clearInterval(timer);
+      cdEl.classList.add('hidden');
+      clock.getDelta();
+      gameRunning = true;
+    }
+  }, 850);
+}
+
+function finishLevel(won) {
+  gameRunning = false;
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('endScreen').classList.remove('hidden');
+
+  const titleEl = document.getElementById('endTitle');
+  const subEl = document.getElementById('endSubtitle');
+  const btnEl = document.getElementById('endActionBtn');
+
+  if (won) {
+    titleEl.textContent = 'SAMAPTI KI GHOSHNA';
+    titleEl.style.color = '#facc15';
+    if (currentLevelIdx < 2) {
+      subEl.textContent = `Level ${currentLevelIdx + 1} Complete! You survived Giant Granth in JRS Colony.`;
+      btnEl.textContent = `PROCEED TO LEVEL ${currentLevelIdx + 2} ➔`;
+      btnEl.onclick = () => { currentLevelIdx++; goToMapPreview(); };
+    } else {
+      subEl.textContent = `VICTORY! You survived all 3 Levels of JRS Colony as ${selectedChar.name}!`;
+      btnEl.textContent = 'PLAY AGAIN FROM LEVEL 1 ↻';
+      btnEl.onclick = () => { currentLevelIdx = 0; showCharSelect(); };
+    }
+  } else {
+    titleEl.textContent = 'CAUGHT BY GRANTH!';
+    titleEl.style.color = '#ef4444';
+    subEl.textContent = `Granth grabbed you in Level ${currentLevelIdx + 1}! Checkpoint saved—restarting Level ${currentLevelIdx + 1}.`;
+    btnEl.textContent = `RETRY LEVEL ${currentLevelIdx + 1} ↻`;
+    btnEl.onclick = () => goToMapPreview();
+  }
+}
+
+// ================= CONTROLS & ACTIONS =================
+function bindControls() {
+  const hold = (id, key) => {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', e => { e.preventDefault(); keys[key] = true; });
+    el.addEventListener('touchend', e => { e.preventDefault(); keys[key] = false; });
+    el.addEventListener('mousedown', () => keys[key] = true);
+    el.addEventListener('mouseup', () => keys[key] = false);
+    el.addEventListener('mouseleave', () => keys[key] = false);
+  };
+  hold('btnUp', 'up'); hold('btnDown', 'down'); hold('btnLeft', 'left'); hold('btnRight', 'right');
+
+  document.getElementById('btnJump').onclick = triggerJump;
+  document.getElementById('btnAttack').onclick = triggerPlayerAttack;
+  document.getElementById('btnBoost').onclick = triggerUseBoost;
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+    if (e.code === 'Space') triggerJump();
+    if (e.code === 'KeyF') triggerPlayerAttack();
+    if (e.code === 'KeyE') triggerUseBoost();
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = false;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+  });
+}
+
+function triggerJump() {
+  if (!gameRunning || player.restTimer > 0) return;
+  if (player.y <= 0.05) player.vy = 14;
+}
+
+function triggerPlayerAttack() {
+  if (!gameRunning || player.restTimer > 0) return;
+  const dmg = player.buffs.doubleDmg > 0 ? 20 : 10;
+  const mesh = buildProjectilesMesh(selectedChar.projType);
+  mesh.position.set(player.x, player.y + 2.2, player.z);
+  worldGroup.add(mesh);
+
+  // Aim toward nearest active Granth if within 35m, else throw forward
+  let vx = Math.sin(player.yaw) * 34;
+  let vz = Math.cos(player.yaw) * 34;
+  let nearest = null, minD = 36;
+  granths.forEach(g => {
+    if (g.restTimer <= 0) {
+      const d = Math.hypot(g.x - player.x, g.z - player.z);
+      if (d < minD) { minD = d; nearest = g; }
+    }
+  });
+  if (nearest) {
+    const ang = Math.atan2(nearest.x - player.x, nearest.z - player.z);
+    vx = Math.sin(ang) * 36;
+    vz = Math.cos(ang) * 36;
+    player.yaw = ang;
+  }
+
+  projectiles.push({ owner: 'player', x: player.x, z: player.z, vx, vz, dmg, life: 2.0, mesh });
+}
+
+function triggerUseBoost() {
+  if (!gameRunning || !player.heldBoost || player.restTimer > 0) return;
+  const b = player.heldBoost;
+  player.heldBoost = null;
+
+  if (b.type === 'slow_granth') player.buffs.slowGranth = 10;
+  if (b.type === 'double_dmg') player.buffs.doubleDmg = 10;
+  if (b.type === 'speed_up') player.buffs.speedUp = 10;
+  if (b.type === 'heal') player.hp = Math.min(player.maxHp, player.hp + 50);
+
+  showBanner(`ACTIVATED: ${b.boost.toUpperCase()} (${b.desc})!`, '#7c3aed');
+  updateHudUI();
+}
+
+function showBanner(text, bg = '#dc2626') {
+  const el = document.getElementById('statusBanner');
+  el.textContent = text;
+  el.style.background = bg;
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.display = 'none', 2400);
+}
+
+// ================= COLLISION & HIDING HELPERS =================
+function collidesWithBuilding(nx, nz, radius = 0.9) {
+  for (const b of solidBoxes) {
+    if (nx + radius > b.minX && nx - radius < b.maxX && nz + radius > b.minZ && nz - radius < b.maxZ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isPlayerHiddenInPark() {
+  const inPark = parkZones.some(p => player.x > p.minX && player.x < p.maxX && player.z > p.minZ && player.z < p.maxZ);
+  if (!inPark) return false;
+  return parkTrees.some(t => Math.hypot(player.x - t.x, player.z - t.z) < t.radius);
+}
+
+// ================= MAIN GAME LOOP =================
+function animate() {
+  requestAnimationFrame(animate);
+  if (!gameRunning) {
+    if (renderer && scene && camera) renderer.render(scene, camera);
+    return;
+  }
+
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  // Level Timer Countdown
+  timeRemaining -= dt;
+  if (timeRemaining <= 0) {
+    finishLevel(true);
+    return;
+  }
+
+  // Buff Timers
+  if (player.buffs.doubleDmg > 0) player.buffs.doubleDmg = Math.max(0, player.buffs.doubleDmg - dt);
+  if (player.buffs.speedUp > 0) player.buffs.speedUp = Math.max(0, player.buffs.speedUp - dt);
+  if (player.buffs.slowGranth > 0) player.buffs.slowGranth = Math.max(0, player.buffs.slowGranth - dt);
+
+  // Player Rest Cooldown (10s) vs Movement
+  if (player.restTimer > 0) {
+    player.restTimer -= dt;
+    playerMesh.rotation.x = -Math.PI / 2.2;
+    if (player.restTimer <= 0) {
+      player.restTimer = 0;
+      player.hp = player.maxHp;
+      playerMesh.rotation.x = 0;
+      showBanner('YOU RECOVERED FULL HP! RUN!', '#16a34a');
+    }
+  } else {
+    let moveX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    let moveZ = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+    if (moveX !== 0 || moveZ !== 0) {
+      const len = Math.hypot(moveX, moveZ);
+      moveX /= len; moveZ /= len;
+      const spd = player.baseSpeed * (player.buffs.speedUp > 0 ? 1.45 : 1.0);
+      const nx = player.x + moveX * spd * dt;
+      const nz = player.z + moveZ * spd * dt;
+      if (!collidesWithBuilding(nx, player.z)) player.x = nx;
+      if (!collidesWithBuilding(player.x, nz)) player.z = nz;
+      player.yaw = Math.atan2(moveX, moveZ);
+    }
+
+    // Jump Gravity
+    if (player.y > 0 || player.vy !== 0) {
+      player.y += player.vy * dt;
+      player.vy -= 34 * dt;
+      if (player.y <= 0) { player.y = 0; player.vy = 0; }
+    }
+    playerMesh.rotation.y = player.yaw;
+  }
+  playerMesh.position.set(player.x, player.y, player.z);
+
+  // Stalls Auto-Pickup
+  stallsInWorld.forEach(s => {
+    if (s.cooldown > 0) {
+      s.cooldown -= dt;
+      s.mesh.visible = s.cooldown <= 0;
+    } else if (Math.hypot(player.x - s.x, player.z - s.z) < 3.6 && !player.heldBoost) {
+      player.heldBoost = s.info;
+      s.cooldown = 15;
+      s.mesh.visible = false;
+      showBanner(`PICKED UP: ${s.info.boost} (${s.info.sir})`, '#0284c7');
+    }
+  });
+
+  // Granth AI, 30s Rest Cooldown & Big Phone Throws
+  const hiddenInPark = isPlayerHiddenInPark();
+  granths.forEach(g => {
+    if (g.restTimer > 0) {
+      g.restTimer -= dt;
+      g.mesh.rotation.x = -Math.PI / 2.2;
+      if (g.restTimer <= 0) {
+        g.restTimer = 0;
+        g.hp = g.maxHp;
+        g.mesh.rotation.x = 0;
+        showBanner(`GRANTH #${g.id} RECOVERED & IS CHASING AGAIN!`, '#dc2626');
+      }
+      return;
+    }
+
+    const dx = player.x - g.x;
+    const dz = player.z - g.z;
+    const dist = Math.hypot(dx, dz);
+
+    // If player is hiding in a Park corner & Granth is > 12m away, Granth patrols randomly!
+    let targetX = dx, targetZ = dz;
+    if (hiddenInPark && dist > 12) {
+      targetX = Math.sin(clock.elapsedTime + g.id) * 10;
+      targetZ = Math.cos(clock.elapsedTime + g.id) * 10;
+    }
+
+    const tLen = Math.hypot(targetX, targetZ) || 1;
+    const gSpd = g.speed * (player.buffs.slowGranth > 0 ? 0.55 : 1.0);
+    const ngx = g.x + (targetX / tLen) * gSpd * dt;
+    const ngz = g.z + (targetZ / tLen) * gSpd * dt;
+
+    if (!collidesWithBuilding(ngx, g.z, 1.5)) g.x = ngx;
+    if (!collidesWithBuilding(g.x, ngz, 1.5)) g.z = ngz;
+
+    g.mesh.position.set(g.x, 0, g.z);
+    g.mesh.rotation.y = Math.atan2(targetX, targetZ);
+
+    // Granth Throws Big Phone (5 HP damage)
+    g.throwTimer -= dt;
+    if (g.throwTimer <= 0 && dist < 34 && (!hiddenInPark || dist <= 12)) {
+      g.throwTimer = 2.4;
+      const pMesh = buildProjectilesMesh('phone');
+      pMesh.position.set(g.x, 3.0, g.z);
+      worldGroup.add(pMesh);
+      projectiles.push({
+        owner: 'granth', x: g.x, z: g.z,
+        vx: (dx / dist) * 26, vz: (dz / dist) * 26, dmg: 5, life: 2.2, mesh: pMesh
+      });
+    }
+
+    // Direct Melee Grab Check
+    if (dist < 2.6 && player.restTimer <= 0) {
+      finishLevel(false);
+    }
+  });
+
+  // Projectiles Update & Hit Detection
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    p.x += p.vx * dt;
+    p.z += p.vz * dt;
+    p.life -= dt;
+    p.mesh.position.set(p.x, 2.2, p.z);
+    p.mesh.rotation.y += 10 * dt;
+
+    let hit = false;
+    if (collidesWithBuilding(p.x, p.z, 0.4)) hit = true;
+
+    if (!hit && p.owner === 'player') {
+      granths.forEach(g => {
+        if (g.restTimer <= 0 && Math.hypot(p.x - g.x, p.z - g.z) < 2.6) {
+          g.hp = Math.max(0, g.hp - p.dmg);
+          hit = true;
+          if (g.hp === 0) {
+            g.restTimer = 30; // Granth 30s Rest Cooldown
+            showBanner(`GRANTH #${g.id} KNOCKED OUT FOR 30 SECONDS!`, '#16a34a');
+          }
+        }
+      });
+    } else if (!hit && p.owner === 'granth' && player.restTimer <= 0) {
+      if (Math.hypot(p.x - player.x, p.z - player.z) < 1.5 && player.y < 2.2) {
+        player.hp = Math.max(0, player.hp - p.dmg);
+        hit = true;
+        if (player.hp === 0) {
+          player.restTimer = 10; // Player 10s Rest Cooldown
+          showBanner('HP 0! RESTING FOR 10 SECONDS...', '#ef4444');
+        }
+      }
+    }
+
+    if (hit || p.life <= 0) {
+      worldGroup.remove(p.mesh);
+      projectiles.splice(i, 1);
+    }
+  }
+
+  // Third-Person Camera Follow
+  camera.position.set(player.x, player.y + 16, player.z + 21);
+  camera.lookAt(player.x, player.y + 2, player.z - 4);
+
+  updateHudUI();
+  renderer.render(scene, camera);
+}
+
+// ================= LIVE HUD, RADAR & STALL DIRECTIONS =================
+function getDirectionArrow(dx, dz) {
+  const angle = Math.atan2(dx, -dz) * (180 / Math.PI);
+  if (angle >= -22.5 && angle < 22.5) return '⬆️ N';
+  if (angle >= 22.5 && angle < 67.5) return '↗️ NE';
+  if (angle >= 67.5 && angle < 112.5) return '➡️ E';
+  if (angle >= 112.5 && angle < 157.5) return '↘️ SE';
+  if (angle >= 157.5 || angle < -157.5) return '⬇️ S';
+  if (angle >= -157.5 && angle < -112.5) return '↙️ SW';
+  if (angle >= -112.5 && angle < -67.5) return '⬅️ W';
+  return '↖️ NW';
+}
+
+function updateHudUI() {
+  // HP & Timer
+  document.getElementById('hudHpText').textContent = player.restTimer > 0
+    ? `RESTING: ${Math.ceil(player.restTimer)}s`
+    : `HP: ${player.hp} / ${player.maxHp}${isPlayerHiddenInPark() ? ' (HIDDEN IN PARK)' : ''}`;
+  document.getElementById('hudHpFill').style.width = `${(player.hp / player.maxHp) * 100}%`;
+
+  const mins = String(Math.floor(Math.max(0, timeRemaining) / 60)).padStart(2, '0');
+  const secs = String(Math.floor(Math.max(0, timeRemaining) % 60)).padStart(2, '0');
+  document.getElementById('hudTimer').textContent = `${mins}:${secs}`;
+
+  // Boost Slot & Active Buffs
+  document.getElementById('boostSlotText').textContent = player.heldBoost ? `(${player.heldBoost.boost})` : '(Empty)';
+  let buffsTxt = [];
+  if (player.buffs.slowGranth > 0) buffsTxt.push(`Slow Granth ${Math.ceil(player.buffs.slowGranth)}s`);
+  if (player.buffs.doubleDmg > 0) buffsTxt.push(`2x Dmg ${Math.ceil(player.buffs.doubleDmg)}s`);
+  if (player.buffs.speedUp > 0) buffsTxt.push(`Speed ${Math.ceil(player.buffs.speedUp)}s`);
+  document.getElementById('hudActiveBuff').textContent = buffsTxt.join(' • ');
+
+  // Granth Live Location Radar
+  const radarLines = granths.map(g => {
+    if (g.restTimer > 0) return `G#${g.id}: Resting (${Math.ceil(g.restTimer)}s)`;
+    const d = Math.round(Math.hypot(g.x - player.x, g.z - player.z));
+    const dir = getDirectionArrow(g.x - player.x, g.z - player.z);
+    return `G#${g.id}: ${dir} (${d}m) • ${g.hp}HP`;
+  });
+  document.getElementById('hudGranthRadar').innerHTML = radarLines.join('<br/>');
+
+  // Directions for Each Stall
+  const stallLines = stallsInWorld.map(s => {
+    const d = Math.round(Math.hypot(s.x - player.x, s.z - player.z));
+    const dir = getDirectionArrow(s.x - player.x, s.z - 
